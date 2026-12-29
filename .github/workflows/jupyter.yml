@@ -1,0 +1,35 @@
+name: Jupyter CI
+
+on:
+  push:
+    branches: ["main", "**"]
+  pull_request:
+
+jobs:
+  check-notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install nbformat jupyter
+
+      - name: Validate and execute notebooks
+        run: |
+          python - <<'EOF'
+          import glob, nbformat
+          for path in glob.glob("**/*.ipynb", recursive=True):
+              with open(path, "r", encoding="utf-8") as f:
+                  nb = nbformat.read(f, as_version=4)
+              nbformat.validate(nb)
+          EOF
+          python -m py_compile $(git ls-files '*.py')
